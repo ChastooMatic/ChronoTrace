@@ -75,7 +75,7 @@ jobs:
           exe="build/bin/chronotrace"
           if [ ! -f "$exe" ]; then exe="build/bin/${{ matrix.build_type }}/chronotrace.exe"; fi
           if [ ! -f "$exe" ]; then exe="build/bin/chronotrace.exe"; fi
-          "$exe" info
+          "$exe" --help
 
       - name: Upload test logs on failure
         if: failure()
