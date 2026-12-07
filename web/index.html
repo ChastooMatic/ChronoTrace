@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>ChronoTrace // 100Hz Telemetry</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%2311111b' stroke='%23313244'/%3E%3Cpath d='M4 20h5l3-9 4 14 3-10 2 5h7' fill='none' stroke='%23cba6f7' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+<div id="app">
+  <header id="topbar" class="glass">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="5" fill="#11111b" stroke="#313244"/><path d="M4 20h5l3-9 4 14 3-10 2 5h7" fill="none" stroke="#cba6f7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="brand-name">chronotrace</span>
+    </div>
+    <div id="conn" class="pill" data-state="connecting"><i></i><span id="conn-text">connecting</span></div>
+    <div id="mode" class="pill hidden"><span id="mode-text"></span></div>
+    <div class="spacer"></div>
+    <div class="seg" id="presets" role="group" aria-label="Visible time window">
+      <button type="button" data-span="10">10s</button>
+      <button type="button" data-span="30">30s</button>
+      <button type="button" data-span="60">1m</button>
+      <button type="button" data-span="120">2m</button>
+      <button type="button" data-span="300">5m</button>
+      <button type="button" data-fit="1">fit</button>
+    </div>
+    <div class="seg">
+      <button type="button" id="zoom-out" title="Zoom out (-)" aria-label="Zoom out">&minus;</button>
+      <button type="button" id="zoom-in" title="Zoom in (+)" aria-label="Zoom in">+</button>
+    </div>
+    <button type="button" id="play" class="btn hidden" title="Play or pause replay (Space)">play</button>
+    <button type="button" id="live" class="btn live" title="Follow newest frame (L)"><i></i>live</button>
+    <div class="seg">
+      <button type="button" id="open" title="Open .ctrace file">open</button>
+      <button type="button" id="save" title="Save visible window as .ctrace">save</button>
+      <a id="export" class="btn-link" href="/export.ctrace" download="chronotrace.ctrace" title="Export full ring buffer">export</a>
+    </div>
+    <button type="button" id="back" class="btn hidden">back to live</button>
+    <input id="file" type="file" accept=".ctrace,application/octet-stream" hidden>
+  </header>
+
+  <div id="statusbar" class="glass">
+    <span id="cursor-readout" class="readout">cursor: idle</span>
+    <span id="backfill" class="chip-note hidden"></span>
+    <span class="spacer"></span>
+    <span id="stat-a" class="stat"></span>
+    <span id="stat-b" class="stat"></span>
+  </div>
+
+  <div id="body">
+    <section id="left">
+      <div id="scroll">
+        <div id="ribbon-slot"></div>
+        <div id="empty" class="empty panel">
+          <h2 id="empty-title">No active telemetry stream</h2>
+          <p id="empty-text">Start <code>chronotrace serve</code> to bind local WebSocket stream on <code>127.0.0.1:7878</code>.</p>
+          <p class="muted">Or drop a <code>.ctrace</code> capture file anywhere to inspect offline.</p>
+        </div>
+        <div id="charts"></div>
+      </div>
+      <div id="dock" class="panel">
+        <div class="dock-head">
+          <span class="dock-title">RING BUFFER // TIMELINE</span>
+          <span id="dock-info" class="muted"></span>
+        </div>
+        <canvas id="scrubber" aria-label="Time travel scrubber"></canvas>
+      </div>
+    </section>
+
+    <aside id="side" class="panel">
+      <nav class="tabs" role="tablist" aria-label="Side panels">
+        <button type="button" role="tab" data-tab="incidents" aria-selected="true">incidents <span id="inc-count" class="count">0</span></button>
+        <button type="button" role="tab" data-tab="run" aria-selected="false">run</button>
+        <button type="button" role="tab" data-tab="session" aria-selected="false">session</button>
+      </nav>
+      <div id="tab-incidents" class="tabpane" role="tabpanel">
+        <div id="inc-filters"></div>
+        <div id="inc-detail"></div>
+        <ul id="feed" class="feed"></ul>
+      </div>
+      <div id="tab-run" class="tabpane hidden" role="tabpanel"></div>
+      <div id="tab-session" class="tabpane hidden" role="tabpanel"></div>
+    </aside>
+  </div>
+
+  <div id="dropzone" class="hidden"><div class="drop-card"><strong>DROP .CTRACE CAPTURE</strong><span>Load offline binary trace into ring buffer inspector</span></div></div>
+  <div id="toasts" aria-live="polite"></div>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

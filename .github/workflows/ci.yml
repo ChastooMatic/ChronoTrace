@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu (GCC, ASan + UBSan)
+            os: ubuntu-latest
+            build_type: Release
+            # The dashboard is covered by the Windows job; skipping npm keeps the sanitizer job quick.
+            cmake_args: >-
+              -DCMAKE_BUILD_TYPE=Release
+              -DCHRONOTRACE_ENABLE_ASAN_UBSAN=ON
+              -DCHRONOTRACE_BUILD_WEB=OFF
+              -DCHRONOTRACE_WARNINGS_AS_ERRORS=OFF
+          - name: Windows (MSVC, Vite dashboard)
+            os: windows-latest
+            build_type: Release
+            cmake_args: >-
+              -DCHRONOTRACE_BUILD_WEB=ON
+              -DCHRONOTRACE_WARNINGS_AS_ERRORS=OFF
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        if: runner.os == 'Windows'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Relax ASLR for AddressSanitizer
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
+
+      - name: Configure
+        shell: bash
+        run: cmake -S . -B build ${{ matrix.cmake_args }}
+
+      - name: Build
+        shell: bash
+        run: cmake --build build --config ${{ matrix.build_type }} --parallel
+
+      - name: Test
+        shell: bash
+        env:
+          ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1:check_initialization_order=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: ctest --test-dir build -C ${{ matrix.build_type }} --output-on-failure --parallel 4
+
+      - name: Smoke test the CLI
+        shell: bash
+        env:
+          ASAN_OPTIONS: detect_leaks=1
+        run: |
+          exe="build/bin/chronotrace"
+          if [ ! -f "$exe" ]; then exe="build/bin/${{ matrix.build_type }}/chronotrace.exe"; fi
+          if [ ! -f "$exe" ]; then exe="build/bin/chronotrace.exe"; fi
+          "$exe" info
+
+      - name: Upload test logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs-${{ runner.os }}
+          path: build/Testing/Temporary/LastTest.log
+          if-no-files-found: ignore

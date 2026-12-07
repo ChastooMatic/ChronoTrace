@@ -1,0 +1,26 @@
+# build output
+/build/
+/out/
+CMakeUserPresets.json
+compile_commands.json
+
+# frontend
+/web/node_modules/
+/web/dist/
+/web/*.tsbuildinfo
+
+# traces and reports produced by `chronotrace run`
+*.ctrace
+chronotrace-*.report.json
+chronotrace-*.report.md
+
+# editors / OS
+.vs/
+.vscode/
+.idea/
+.DS_Store
+
+build/
+web/node_modules/
+web/dist/
+*.ctrace
